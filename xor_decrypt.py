@@ -1,51 +1,42 @@
-# Single-byte XOR decryption tool
+# Simple single-byte XOR decryption script for Mission 4
 
-def parse_key(raw_key: str) -> int:
-    raw_key = raw_key.strip()
-    if not raw_key:
-        raise ValueError("Key cannot be empty.")
+# get the XOR key from the user
+key_input = input("Enter XOR key: ").strip()
 
-    # Try decimal or hex (e.g. 42 or 0x2a) first, then fall back to a single ASCII char
+# support decimal (e.g. 42), hex (e.g. 0x2a), or a single character (e.g. *)
+if key_input.lower().startswith("0x"):
     try:
-        key = int(raw_key, 0)
+        key = int(key_input, 16)
     except ValueError:
-        if len(raw_key) == 1:
-            key = ord(raw_key)
-        else:
-            raise ValueError("Enter a number from 0-255, hex (0x..), or a single character.")
+        print("Invalid hex key.")
+        exit()
+elif key_input.isdigit():
+    key = int(key_input)
+elif len(key_input) == 1:
+    key = ord(key_input)
+else:
+    print("Invalid key. Enter a number from 0-255, a hex value (0x..), or one character.")
+    exit()
 
-    if not 0 <= key <= 255:
-        raise ValueError("Single-byte XOR key must be between 0 and 255.")
+if key < 0 or key > 255:
+    print("Key must be between 0 and 255.")
+    exit()
 
-    return key
+# get the encrypted hex string and strip out any spaces
+hex_text = input("Enter ciphertext (HEX): ").replace(" ", "").strip()
 
+# convert the hex string into raw bytes
+try:
+    cipher_bytes = bytes.fromhex(hex_text)
+except ValueError:
+    print("Invalid hex ciphertext.")
+    exit()
 
-def xor_decrypt(ciphertext_hex: str, key: int) -> str:
-    # Remove spaces/newlines in case the hex string was copied across multiple lines
-    cleaned_hex = "".join(ciphertext_hex.split())
-    if not cleaned_hex:
-        raise ValueError("Ciphertext cannot be empty.")
+# XOR each byte with the key to recover the original bytes
+plain_bytes = bytearray()
+for b in cipher_bytes:
+    plain_bytes.append(b ^ key)
 
-    # Convert the hex string into raw bytes, then XOR each byte with the key
-    ciphertext_bytes = bytes.fromhex(cleaned_hex)
-    plaintext_bytes = bytes(byte ^ key for byte in ciphertext_bytes)
-
-    # Decode as UTF-8, replacing invalid byte sequences if a wrong key is tested
-    return plaintext_bytes.decode("utf-8", errors="replace")
-
-
-def main() -> None:
-    try:
-        raw_key = input("Enter XOR key: ")
-        key = parse_key(raw_key)
-
-        ciphertext_hex = input("Enter ciphertext (HEX): ")
-        plaintext = xor_decrypt(ciphertext_hex, key)
-
-        print(f"\nDecrypted message: {plaintext}")
-    except ValueError as err:
-        print(f"\nError: {err}")
-
-
-if __name__ == "__main__":
-    main()
+# convert the decrypted bytes back to text and show the result
+message = plain_bytes.decode("utf-8", errors="replace")
+print(f"\nDecrypted message: {message}")
